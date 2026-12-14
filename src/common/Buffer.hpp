@@ -47,18 +47,6 @@ public:
 	virtual uint8_t *data()=0;
 	virtual size_t size() const noexcept=0;
 
-	template<typename T>
-	const T *cast() const noexcept
-	{
-		return reinterpret_cast<const T*>(data());
-	}
-
-	template<typename T>
-	T *cast()
-	{
-		return reinterpret_cast<T*>(data());
-	}
-
 	virtual bool isResizable() const noexcept=0;
 	virtual void resize(size_t newSize);
 

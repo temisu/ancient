@@ -88,12 +88,22 @@ VerificationError::~VerificationError() noexcept
 
 bool Decompressor::detect(const std::vector<uint8_t> &packedData) noexcept
 {
-	return internal::Decompressor::detect(internal::ConstStaticBuffer(packedData.data(), packedData.size()),true);
+	return internal::Decompressor::detect(internal::ConstStaticBuffer(packedData.data(), packedData.size()),true,false);
 }
 
 bool Decompressor::detect(const uint8_t *packedData, size_t packedSize) noexcept
 {
-	return internal::Decompressor::detect(internal::ConstStaticBuffer(packedData, packedSize),true);
+	return internal::Decompressor::detect(internal::ConstStaticBuffer(packedData, packedSize),true,false);
+}
+
+bool Decompressor::scan(const std::vector<uint8_t> &packedData) noexcept
+{
+	return internal::Decompressor::detect(internal::ConstStaticBuffer(packedData.data(), packedData.size()),false,true);
+}
+
+bool Decompressor::scan(const uint8_t *packedData, size_t packedSize) noexcept
+{
+	return internal::Decompressor::detect(internal::ConstStaticBuffer(packedData, packedSize),false,true);
 }
 
 Decompressor::Decompressor(const std::vector<uint8_t> &packedData,bool exactSizeKnown,bool verify) :

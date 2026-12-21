@@ -237,7 +237,7 @@ int main(int argc,char **argv)
 		for (size_t i=0;i<packed->size();)
 		{
 			// We will detect first, before trying the format for real
-			if (!ancient::Decompressor::detect(packed->data()+i,packed->size()-i))
+			if (!ancient::Decompressor::scan(packed->data()+i,packed->size()-i))
 			{
 				i++;
 				continue;

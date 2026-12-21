@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <vector>
+#include <tuple>
 
 #include "ByteKillerDecompressor.hpp"
 #include "BZIP2Decompressor.hpp"
@@ -34,35 +35,33 @@ namespace ancient::internal
 
 // ---
 
-static std::vector<std::pair<bool(*)(uint32_t,uint32_t),std::shared_ptr<Decompressor>(*)(const Buffer&,bool,bool)>> decompressors={
-	{BZIP2Decompressor::detectHeader,BZIP2Decompressor::create},
-	{CompactDecompressor::detectHeader,CompactDecompressor::create},
-	{CompressDecompressor::detectHeader,CompressDecompressor::create},
-	{CRMDecompressor::detectHeader,CRMDecompressor::create},
-	{DEFLATEDecompressor::detectHeader,DEFLATEDecompressor::create},
-	{DMSDecompressor::detectHeader,DMSDecompressor::create},
-	{FreezeDecompressor::detectHeader,FreezeDecompressor::create},
-	{GRNDDecompressor::detectHeader,GRNDDecompressor::create},
-	{IceDecompressor::detectHeader,IceDecompressor::create},
-	{IMPDecompressor::detectHeader,IMPDecompressor::create},
-	{JAMPackerDecompressor::detectHeader,JAMPackerDecompressor::create},
-	{LOBDecompressor::detectHeader,LOBDecompressor::create},
-	{MMCMPDecompressor::detectHeader,MMCMPDecompressor::create},
-	{PackDecompressor::detectHeader,PackDecompressor::create},
-	{PMCDecompressor::detectHeader,PMCDecompressor::create},
-	{PPDecompressor::detectHeader,PPDecompressor::create},
-	{RNCDecompressor::detectHeader,RNCDecompressor::create},
-	{SCOCompressDecompressor::detectHeader,SCOCompressDecompressor::create},
-	{TPWMDecompressor::detectHeader,TPWMDecompressor::create},
-	{VicXDecompressor::detectHeader,VicXDecompressor::create},
-	{XPKMain::detectHeader,XPKMain::create},
-	// Formats with missing id / uncertain detection
-	// old stonecracker is far from certain
-	{StoneCrackerDecompressor::detectHeader,StoneCrackerDecompressor::create},
-	{ByteKillerDecompressor::detectHeader,ByteKillerDecompressor::create}
-	};
+static std::vector<std::tuple<bool(*)(uint32_t,uint32_t),std::shared_ptr<Decompressor>(*)(const Buffer&,bool,bool),bool>> decompressors={
+	{BZIP2Decompressor::detectHeader,BZIP2Decompressor::create,true},
+	{CompactDecompressor::detectHeader,CompactDecompressor::create,false},
+	{CompressDecompressor::detectHeader,CompressDecompressor::create,false},
+	{CRMDecompressor::detectHeader,CRMDecompressor::create,true},
+	{DEFLATEDecompressor::detectHeader,DEFLATEDecompressor::create,false},
+	{DMSDecompressor::detectHeader,DMSDecompressor::create,true},
+	{FreezeDecompressor::detectHeader,FreezeDecompressor::create,false},
+	{GRNDDecompressor::detectHeader,GRNDDecompressor::create,true},
+	{IceDecompressor::detectHeader,IceDecompressor::create,true},
+	{IMPDecompressor::detectHeader,IMPDecompressor::create,true},
+	{JAMPackerDecompressor::detectHeader,JAMPackerDecompressor::create,true},
+	{LOBDecompressor::detectHeader,LOBDecompressor::create,true},
+	{MMCMPDecompressor::detectHeader,MMCMPDecompressor::create,true},
+	{PackDecompressor::detectHeader,PackDecompressor::create,false},
+	{PMCDecompressor::detectHeader,PMCDecompressor::create,true},
+	{PPDecompressor::detectHeader,PPDecompressor::create,true},
+	{RNCDecompressor::detectHeader,RNCDecompressor::create,true},
+	{SCOCompressDecompressor::detectHeader,SCOCompressDecompressor::create,false},
+	{TPWMDecompressor::detectHeader,TPWMDecompressor::create,true},
+	{VicXDecompressor::detectHeader,VicXDecompressor::create,true},
+	{XPKMain::detectHeader,XPKMain::create,true},
+	// Formats with missing id / uncertain detection - they are last
+	{StoneCrackerDecompressor::detectHeader,StoneCrackerDecompressor::create,true},
+	{ByteKillerDecompressor::detectHeader,ByteKillerDecompressor::create,true}};
 
-std::shared_ptr<Decompressor> Decompressor::create(const Buffer &packedData,bool exactSizeKnown,bool verify)
+std::shared_ptr<Decompressor> Decompressor::createInternal(const Buffer &packedData,bool exactSizeKnown,bool verify,bool scanOnly)
 {
 	try
 	{
@@ -70,9 +69,12 @@ std::shared_ptr<Decompressor> Decompressor::create(const Buffer &packedData,bool
 		uint32_t footer{(exactSizeKnown&&packedData.size()>=4)?packedData.readBE32(packedData.size()-4):0};
 		for (auto &it : decompressors)
 		{
+			if (scanOnly && !std::get<2>(it))
+				continue;
+
 			try
 			{
-				if (it.first(hdr,footer)) return it.second(packedData,exactSizeKnown,verify);
+				if (std::get<0>(it)(hdr,footer)) return std::get<1>(it)(packedData,exactSizeKnown,verify);
 			} catch (const Error&) {
 				// try next on the list
 			}
@@ -83,13 +85,18 @@ std::shared_ptr<Decompressor> Decompressor::create(const Buffer &packedData,bool
 	}
 }
 
-bool Decompressor::detect(const Buffer &packedData,bool exactSizeKnown) noexcept
+std::shared_ptr<Decompressor> Decompressor::create(const Buffer &packedData,bool exactSizeKnown,bool verify)
+{
+	return createInternal(packedData,exactSizeKnown,verify,false);
+}
+
+bool Decompressor::detect(const Buffer &packedData,bool exactSizeKnown,bool scanOnly) noexcept
 {
 	if (packedData.size()<2) return false;
 	// need to create the decompressor in order to work with bad detectors.
 	try
 	{
-		return bool(create(packedData,exactSizeKnown,true));
+		return bool(createInternal(packedData,exactSizeKnown,true,scanOnly));
 	} catch (const Error&) {
 		return false;
 	}

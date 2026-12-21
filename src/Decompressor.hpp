@@ -75,10 +75,13 @@ public:
 
 	// Detect signature whether it matches to any known compressor
 	// This does not guarantee the data is decompressable though, only signature(s) is read
-	static bool detect(const Buffer &packedData,bool exactSizeKnown) noexcept;
+	static bool detect(const Buffer &packedData,bool exactSizeKnown,bool scanOnly) noexcept;
 
 protected:
 	virtual void decompressImpl(Buffer &rawData,bool verify)=0;
+
+private:
+	static std::shared_ptr<Decompressor> createInternal(const Buffer &packedData,bool exactSizeKnown,bool verify,bool scanOnly);
 };
 
 }

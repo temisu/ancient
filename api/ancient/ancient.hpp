@@ -86,6 +86,12 @@ public:
 	static bool detect(const std::vector<uint8_t> &packedData) noexcept;
 	static bool detect(const uint8_t *packedData,size_t packedSize) noexcept;
 
+	// Same as detect but leave out formats that can't be safely detected from header
+	// (either too short header, no header, or otherwise questionable format)
+	// useful for finding streams inside file without a lot of false positives
+	static bool scan(const std::vector<uint8_t> &packedData) noexcept;
+	static bool scan(const uint8_t *packedData,size_t packedSize) noexcept;
+
 	// Main entrypoint
 	// if verify=true then check the packedData for errors: CRC or other checksum if available
 	// check exactSizeKnown from size documentation
